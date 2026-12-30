@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Darkside Pixel: one day of light in India</title>
+<meta name="description" content="Photographs from across India by Upamanyu, arranged by the clock. Scroll from 5 in the morning to midnight.">
+<meta name="theme-color" content="#17142e">
+<link rel="canonical" href="https://upamanyu92.github.io/Darkside_pixel/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Darkside Pixel: one day of light in India">
+<meta property="og:description" content="Photographs from across India, arranged by the clock, from 5 in the morning to midnight.">
+<meta property="og:url" content="https://upamanyu92.github.io/Darkside_pixel/">
+<meta property="og:image" content="https://upamanyu92.github.io/Darkside_pixel/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/anybody.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#dark">Skip to the photographs</a>
+<header class="hero">
+  <img src="img/mangalajodi-sun-250mm-1080.webp" width="1080" height="1275" alt="A huge red sun behind a dark bamboo pole at Mangalajodi, Chilika Lake" fetchpriority="high">
+  <div class="hero-in">
+    <h1>Darkside Pixel</h1>
+    <p>Photographs from across India by Upamanyu, arranged by the clock. Scroll from five in the morning to midnight.</p>
+    <a class="now" id="now" href="#dark">Start at 5:08 am</a>
+  </div>
+</header>
+<main>
+{{CHAPTERS}}
+</main>
+<footer class="end light">
+  <h2>That was one day. It took a few years.</h2>
+  <p class="about">I shoot with a Canon 1500D and whatever phone is in my pocket. Most of the good light turned up before breakfast.</p>
+  <ul class="follow">
+    <li><a href="https://www.instagram.com/thelightnotesbydarksidepixel/">@thelightnotesbydarksidepixel</a><span>New photos, the story behind them and simple tips</span></li>
+    <li><a href="https://www.instagram.com/darkside_pixel/">@darkside_pixel</a><span>More of my photographs</span></li>
+  </ul>
+  <h3>Every place in this day</h3>
+  <ul class="places">{{PLACES}}</ul>
+  <p class="fine">Photographs © Upamanyu. Please ask before using them.</p>
+</footer>
+<nav class="dial" id="dial" aria-label="Time of day" hidden>
+  <output id="dial-t">5:08 am</output>
+  <div class="track" id="track" role="slider" tabindex="0" aria-label="Time of day" aria-valuemin="0" aria-valuemax="1440" aria-valuenow="308"><svg id="arc" aria-hidden="true"></svg></div>
+</nav>
+<dialog id="box" aria-label="Photo">
+  <figure><img alt=""><figcaption></figcaption></figure>
+  <button type="button" data-go="-1" aria-label="Previous photo"><svg viewBox="0 0 24 24"><path d="M15 4 7 12l8 8"/></svg></button>
+  <button type="button" data-go="1" aria-label="Next photo"><svg viewBox="0 0 24 24"><path d="m9 4 8 8-8 8"/></svg></button>
+  <button type="button" data-close aria-label="Close photo"><svg viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></svg></button>
+</dialog>
+<script src="app.js" defer></script>
+</body>
+</html>
