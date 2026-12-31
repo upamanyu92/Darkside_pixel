@@ -10,6 +10,7 @@ import hashlib, html, pathlib
 from PIL import Image, ImageOps
 from stations import STATES
 from stories import STORIES
+from scenery import DEFS, scene
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 IMG = ROOT / "img"
@@ -36,10 +37,10 @@ def photo(p, station, full, share):
     cap = ", ".join(x for x in (time, note) if x)
     title, story = STORIES[name]
     return (f'<figure class="{"full" if full else "half"}" style="--r:{w / h:.3f}">'
-            f'<a href="img/{name}-{l}.webp" data-id="{name}"><img src="img/{name}-{s}.webp" '
+            f'<a href="img/{name}-{l}.webp" data-id="{name}"><span class="pane"><img src="img/{name}-{s}.webp" '
             f'srcset="img/{name}-{s}.webp {s}w, img/{name}-{l}.webp {l}w" '
             f'sizes="(max-width:760px) {"84vw" if full else "41vw"}, {share}vw" '
-            f'width="{w}" height="{h}" alt="{e(alt)}" loading="lazy" decoding="async">'
+            f'width="{w}" height="{h}" alt="{e(alt)}" loading="lazy" decoding="async"></span>'
             f'<span class="stub"><b>{e(title)}</b><span>{e(cap or station)}</span></span></a>'
             f'<figcaption class="tale">{e(story)}</figcaption></figure>')
 
@@ -71,18 +72,18 @@ def main():
     if (ROOT / "photos").exists():
         convert()
     route = "\n".join(
-        f'<div class="state" id="{sid}"><h2>{e(name)} <span lang="{lang}">{local}</span></h2></div>\n'
+        f'<div class="state {sid}" id="{sid}">{scene(sid)}<h2>{e(name)} <span lang="{lang}">{local}</span></h2></div>\n'
         + "\n".join(stop(s, lang, sid) for s in stops)
         for sid, name, local, lang, stops in STATES)
     index = "".join(
         f'<div class="line"><h3>{e(name)}</h3><ul>'
         + "".join(f'<li><a href="#{s[0]}">{e(s[1]).replace("nanthap", "nantha&shy;p")}</a></li>' for s in stops) + "</ul></div>"
         for sid, name, local, lang, stops in STATES)
-    v = hashlib.sha1((ROOT / "style.css").read_bytes() + (ROOT / "app.js").read_bytes()).hexdigest()[:8]
+    v = hashlib.sha1((ROOT / "style.css").read_bytes() + (ROOT / "app.js").read_bytes() + (ROOT / "scene.js").read_bytes()).hexdigest()[:8]
     n = sum(len(s[4]) for s in STATES)
     photos = sum(len(r) for s in STATES for st in s[4] for r in st[5])
     page = (ROOT / "tools/template.html").read_text("utf-8")
-    for k, x in {"ROUTE": route, "INDEX": index, "V": v, "STATIONS": str(n), "STATES": str(len(STATES)), "PHOTOS": str(photos)}.items():
+    for k, x in {"ROUTE": route, "DEFS": DEFS, "INDEX": index, "V": v, "STATIONS": str(n), "STATES": str(len(STATES)), "PHOTOS": str(photos)}.items():
         page = page.replace("{{" + k + "}}", x)
     (ROOT / "index.html").write_text(page, "utf-8")
     print("index.html:", len(STATES), "states,", n, "stations,", page.count("<figure class"), "photos")

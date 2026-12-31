@@ -5,9 +5,26 @@ const stops = $$(".stop"), led = $("#led"), now = $("#now"), route = $("#route")
 const [back, on] = $$("[data-step]", led);
 route.append($("#lines").cloneNode(true));
 route.lastChild.removeAttribute("id");
-let at = -1, wait = false;
+const calm = matchMedia("(prefers-reduced-motion:reduce)"), scenes = $$(".state"), loco = $(".loco");
+let at = -1, wait = false, lastY = scrollY;
+/* The trains cross each landscape as you scroll. They ease towards the scroll position, so they never jump. */
+const cross = new Map(scenes.map(s => [s, 0]));
+let gliding = 0;
+function glide() {
+  gliding = 0;
+  let busy = false;
+  for (const s of scenes) {
+    const r = s.getBoundingClientRect();
+    if (r.bottom < -60 || r.top > innerHeight + 60) continue;
+    const goal = 1 - 2 * (r.bottom / (innerHeight + r.height)), old = cross.get(s), p = calm.matches ? .1 : old + (goal - old) * .12;
+    if (Math.abs(p - old) > .0004) { busy = !calm.matches; cross.set(s, p); s.style.setProperty("--p", p.toFixed(4)); }
+  }
+  if (busy) gliding = requestAnimationFrame(glide);
+}
 function where() {
   wait = false;
+  if (!gliding) gliding = requestAnimationFrame(glide);
+  if (Math.abs(scrollY - lastY) > 4) { loco.classList.toggle("up", scrollY < lastY); lastY = scrollY; }
   const line = innerHeight * .45;
   led.hidden = stops[0].getBoundingClientRect().top > innerHeight * .9;
   let i = 0;
@@ -36,7 +53,7 @@ route.addEventListener("click", e => { if (e.target === route || e.target.closes
 /* Tickets. Without JavaScript the stories are simply printed under the photos. */
 const shots = $$(".row a"), box = $("#box"), pic = $("#box img"), card = $("#ticket"), punch = $("#punch"), news = $("#news"), say = $("#say"), again = $("#again");
 const KEY = "darkside-pixel-tickets", total = shots.length;
-let cur = 0, x0 = null, moving = 0, used = new Set();
+let cur = 0, x0 = null, moving = 0, used = new Set(), seq = 0, rush = null, shown = null;
 try { used = new Set(JSON.parse(localStorage.getItem(KEY)) || []); } catch {}
 const places = stops.map(s => ({ s, ids: $$(".row a", s).map(a => a.dataset.id) }));
 const left = p => p.ids.filter(id => !used.has(id)).length;
@@ -60,15 +77,33 @@ function replay(cls) {
   void card.offsetWidth;
   card.classList.add(cls);
 }
-function show(i) {
+/* Load the photo, then let it rush in past the window (WebGL) or simply swap it */
+function picture(a, dir) {
+  const token = ++seq, big = new Image(), small = $("img", a).currentSrc;
+  if (!dir && small) pic.src = small;
+  big.src = a.href;
+  big.decode().catch(() => {}).then(() => {
+    if (token !== seq) return;
+    const from = shown;
+    shown = big.naturalWidth ? big : null;
+    if (dir && rush && from && shown && !calm.matches && box.open) {
+      try {
+        const r = pic.getBoundingClientRect();
+        rush.play(from, big, dir, r, () => box.classList.add("rushing"), () => box.classList.remove("rushing"));
+      } catch { rush = null; box.classList.remove("rushing"); }
+    }
+    pic.src = a.href;
+  });
+}
+function show(i, dir = 0) {
   hush();
   clearTimeout(moving);
   moving = 0;
   cur = (i + total) % total;
   const a = shots[cur], t = $("img", a), s = a.closest(".stop"), local = $(".head .board > span:last-child", s), mine = used.has(a.dataset.id);
-  pic.src = a.href;
+  picture(a, dir);
   pic.alt = t.alt;
-  card.style.setProperty("--t", getComputedStyle(s).getPropertyValue("--t"));
+  for (const v of ["--t", "--u"]) card.style.setProperty(v, getComputedStyle(s).getPropertyValue(v));
   $("#t-station").textContent = s.dataset.name;
   $("#t-local").textContent = local.textContent;
   $("#t-local").lang = local.lang;
@@ -83,15 +118,22 @@ function show(i) {
   replay("issue");
   new Image().src = shots[(cur + 1) % total].href;
 }
-function open(i) {
-  if (!box.open) box.showModal();
-  show(i);
+function open(i, zoom) {
+  const go = () => { rush?.stop(); box.classList.remove("rushing"); shown = null; if (!box.open) box.showModal(); show(i); };
+  const thumb = zoom && $("img", shots[i]);
+  if (thumb?.complete && document.startViewTransition && !calm.matches) {
+    thumb.style.viewTransitionName = "photo";
+    const vt = document.startViewTransition(() => { thumb.style.viewTransitionName = ""; pic.style.viewTransitionName = "photo"; go(); settle(); });
+    vt.finished.finally(() => { pic.style.viewTransitionName = ""; });
+  } else { go(); settle(); }
+}
+function settle() {
   (stories() ? punch : $('#box [data-go="1"]')).focus({ preventScroll: true });
 }
 shots.forEach((a, i) => a.addEventListener("click", e => {
   if (e.ctrlKey || e.metaKey || e.shiftKey) return;
   e.preventDefault();
-  open(i);
+  open(i, true);
 }));
 $$("[data-open]").forEach(b => b.addEventListener("click", () => ticket(shots.findIndex(a => a.dataset.id === b.dataset.open))));
 $("#any").addEventListener("click", () => {
@@ -101,7 +143,7 @@ $("#any").addEventListener("click", () => {
 punch.addEventListener("click", () => {
   if (moving) return;
   const a = shots[cur], p = placeOf(a);
-  if (used.has(a.dataset.id)) return show(cur + 1);
+  if (used.has(a.dataset.id)) return show(cur + 1, 1);
   hush();
   used.add(a.dataset.id);
   try { localStorage.setItem(KEY, JSON.stringify([...used])); } catch {}
@@ -113,7 +155,7 @@ punch.addEventListener("click", () => {
   punch.textContent = "Next ticket";
   if (end) news.textContent = `Journey complete. You have punched all ${total} tickets.`;
   else if (green) news.textContent = `Every ticket at ${p.s.dataset.name} is punched. The signal is green.`;
-  else moving = setTimeout(() => show(cur + 1), 750);
+  else moving = setTimeout(() => show(cur + 1, 1), 800);
 });
 again.addEventListener("click", () => {
   if (!confirm("Hand back all your punched tickets and start again?")) return;
@@ -123,15 +165,18 @@ again.addEventListener("click", () => {
 });
 box.addEventListener("click", e => {
   const b = e.target.closest("[data-go]");
-  if (b) show(cur + +b.dataset.go);
+  if (b) show(cur + +b.dataset.go, +b.dataset.go);
   else if (e.target.closest("[data-close]")) box.close();
 });
 box.addEventListener("keydown", e => {
-  if (e.key === "ArrowLeft") show(cur - 1);
-  if (e.key === "ArrowRight") show(cur + 1);
+  if (e.key === "ArrowLeft") show(cur - 1, -1);
+  if (e.key === "ArrowRight") show(cur + 1, 1);
 });
 box.addEventListener("close", () => {
   hush();
+  seq++;
+  rush?.stop();
+  box.classList.remove("rushing");
   clearTimeout(moving);
   moving = 0;
   shots[cur].scrollIntoView({ block: "center", behavior: "instant" });
@@ -142,7 +187,7 @@ box.addEventListener("touchend", e => {
   if (!x0) return;
   const t = e.changedTouches[0], dx = t.clientX - x0[0], dy = t.clientY - x0[1];
   x0 = null;
-  if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) show(cur + (dx < 0 ? 1 : -1));
+  if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) show(cur + (dx < 0 ? 1 : -1), dx < 0 ? 1 : -1);
 });
 
 /* Stories on, or photos only. The choice is kept in this browser. */
@@ -197,3 +242,17 @@ say.addEventListener("click", () => {
 });
 count();
 setStories(stories());
+
+/* 3D: loaded after the page, and only an extra. If it fails, the photo at the top stays. */
+const PASSING = ["mangalajodi-fishermen-1", "pamban-towers", "hampi-virupaksha", "varkala-foam", "dhanushkodi-church-wide", "bylakuppe-mural", "alappuzha-kingfisher", "mumbai-taxi", "coorg-stag", "great-egret-wide", "wayanad-celosia", "nanjangud-tree", "chikkamagaluru-sunrise", "puri-boat", "bengaluru-kite-close", "st-marys-ferry"];
+const V = document.currentScript?.dataset.v || "";
+function extra() {
+  import(`./scene.js?v=${V}`).then(({ hero, changer }) => {
+    hero($("#ride"), PASSING.map(id => ({ id, wide: id.endsWith("-wide"), src: `img/${id}-${id.endsWith("-wide") ? 1200 : 640}.webp` })), id => open(shots.findIndex(a => a.dataset.id === id)));
+    root.classList.add("riding");
+    $("#hint").hidden = false;
+    rush = changer($("#rush"));
+  }).catch(() => {});
+}
+if (!navigator.connection?.saveData) addEventListener("load", () => (window.requestIdleCallback || setTimeout)(extra));
+glide();

@@ -6,7 +6,9 @@ Live: https://upamanyu92.github.io/Darkside_pixel/
 
 Every photo carries a train ticket with a short imagined story. Visitors punch the tickets, a finished station gets a green signal, and a button reads the story out like a station announcement. A switch hides the stories and leaves only the photos. Punched tickets and that choice are remembered only in the visitor's own browser.
 
-Plain HTML, CSS and JavaScript. No framework, no tracking, no external requests.
+The opening scene and the photo changes are drawn in 3D with three.js. It loads after the page, stops when off screen, lowers its own quality on slow phones, and the site works without it. The state landscapes are SVG, drawn by `tools/scenery.py`.
+
+HTML, CSS and JavaScript, with no tracking and no external requests.
 
 ## Preview
 
@@ -25,8 +27,16 @@ python3 -m http.server 8000
    python3 tools/build.py
    ```
 
+To change the 3D part, edit `tools/scene.src.js` and bundle it (Node 18+):
+
+```sh
+npm i --no-save three esbuild
+npx esbuild tools/scene.src.js --bundle --minify --format=esm --outfile=scene.js
+python3 tools/build.py
+```
+
 The build makes web-sized copies in `img/` and strips the camera data, including any GPS location.
 
 ## Licences
 
-Photographs © Upamanyu, all rights reserved. Mukta, Noto Sans and Doto are under the SIL Open Font License, included in `fonts/`.
+Photographs © Upamanyu, all rights reserved. Mukta, Noto Sans and Doto are under the SIL Open Font License, included in `fonts/`. three.js is under the MIT License.
