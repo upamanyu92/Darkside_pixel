@@ -2,12 +2,14 @@
 """Builds index.html from tools/stations.py. Needs Python 3.9+ and Pillow.
 
 New photo: put a JPG in photos/ (git ignores that folder), add it to a station
-in tools/stations.py by its file name without ".jpg", then run:
+in tools/stations.py and give it a story in tools/stories.py, both by its file
+name without ".jpg", then run:
     python3 tools/build.py
 """
 import hashlib, html, pathlib
 from PIL import Image, ImageOps
 from stations import STATES
+from stories import STORIES
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 IMG = ROOT / "img"
@@ -32,13 +34,14 @@ def photo(p, station, full, share):
     s, l = widths(name)
     w, h = Image.open(IMG / f"{name}-{l}.webp").size
     cap = ", ".join(x for x in (time, note) if x)
-    where = f"{station}, {cap}" if cap else station
+    title, story = STORIES[name]
     return (f'<figure class="{"full" if full else "half"}" style="--r:{w / h:.3f}">'
-            f'<a href="img/{name}-{l}.webp" data-cap="{e(where)}"><img src="img/{name}-{s}.webp" '
+            f'<a href="img/{name}-{l}.webp" data-id="{name}"><img src="img/{name}-{s}.webp" '
             f'srcset="img/{name}-{s}.webp {s}w, img/{name}-{l}.webp {l}w" '
             f'sizes="(max-width:760px) {"84vw" if full else "41vw"}, {share}vw" '
-            f'width="{w}" height="{h}" alt="{e(alt)}" loading="lazy" decoding="async"></a>'
-            f'{f"<figcaption>{e(cap)}</figcaption>" if cap else ""}</figure>')
+            f'width="{w}" height="{h}" alt="{e(alt)}" loading="lazy" decoding="async">'
+            f'<span class="stub"><b>{e(title)}</b><span>{e(cap or station)}</span></span></a>'
+            f'<figcaption class="tale">{e(story)}</figcaption></figure>')
 
 
 def row(photos, station, side):
@@ -55,11 +58,11 @@ def row(photos, station, side):
     return f'<div class="row">{"".join(out)}</div>'
 
 
-def stop(st, lang):
+def stop(st, lang, line):
     sid, name, hindi, local, text, rows = st
     side = len(rows) == 1 and len(rows[0]) <= 2 and not any(p[0].endswith("-wide") for p in rows[0])
     hi = f'<span lang="hi">{hindi}</span>' if hindi else ""
-    return (f'<section class="stop{" side" if side else ""}" id="{sid}" data-name="{e(name)}" aria-labelledby="{sid}-h">'
+    return (f'<section class="stop {line}{" side" if side else ""}" id="{sid}" data-name="{e(name)}" aria-labelledby="{sid}-h">'
             f'<div class="head"><div class="board">{hi}<h3 id="{sid}-h" style="--n:{len(name)}">{e(name)}</h3><span lang="{lang}">{local}</span></div>'
             f'<p>{e(text)}</p></div><div class="rows">' + "".join(row(r, name, side) for r in rows) + "</div></section>")
 
@@ -69,7 +72,7 @@ def main():
         convert()
     route = "\n".join(
         f'<div class="state" id="{sid}"><h2>{e(name)} <span lang="{lang}">{local}</span></h2></div>\n'
-        + "\n".join(stop(s, lang) for s in stops)
+        + "\n".join(stop(s, lang, sid) for s in stops)
         for sid, name, local, lang, stops in STATES)
     index = "".join(
         f'<div class="line"><h3>{e(name)}</h3><ul>'
@@ -77,8 +80,9 @@ def main():
         for sid, name, local, lang, stops in STATES)
     v = hashlib.sha1((ROOT / "style.css").read_bytes() + (ROOT / "app.js").read_bytes()).hexdigest()[:8]
     n = sum(len(s[4]) for s in STATES)
+    photos = sum(len(r) for s in STATES for st in s[4] for r in st[5])
     page = (ROOT / "tools/template.html").read_text("utf-8")
-    for k, x in {"ROUTE": route, "INDEX": index, "V": v, "STATIONS": str(n), "STATES": str(len(STATES))}.items():
+    for k, x in {"ROUTE": route, "INDEX": index, "V": v, "STATIONS": str(n), "STATES": str(len(STATES)), "PHOTOS": str(photos)}.items():
         page = page.replace("{{" + k + "}}", x)
     (ROOT / "index.html").write_text(page, "utf-8")
     print("index.html:", len(STATES), "states,", n, "stations,", page.count("<figure class"), "photos")

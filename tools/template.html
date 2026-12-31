@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Darkside Pixel: photographs from across India, stop by stop</title>
-<meta name="description" content="Upamanyu’s photographs from {{STATIONS}} places in {{STATES}} Indian states, laid out as one long railway line from Cuttack to Mumbai.">
+<meta name="description" content="Upamanyu’s photographs from {{STATIONS}} places in {{STATES}} Indian states, laid out as one long railway line, with a ticket and a short story for each of the {{PHOTOS}} photos.">
 <meta name="theme-color" content="#1b3a78">
 <link rel="canonical" href="https://upamanyu92.github.io/Darkside_pixel/">
 <meta property="og:type" content="website">
@@ -16,6 +16,7 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/mukta-latin-700.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css?v={{V}}">
+<script>document.documentElement.className = "js"</script>
 </head>
 <body>
 <a class="skip" href="#cuttack">Skip to the photographs</a>
@@ -24,6 +25,18 @@
   <div class="board big"><span lang="hi">डार्कसाइड पिक्सल</span><h1>Darkside Pixel</h1><span lang="kn">ಡಾರ್ಕ್‌ಸೈಡ್ ಪಿಕ್ಸೆಲ್</span></div>
   <p>Upamanyu’s photographs from across India, stop by stop</p>
 </header>
+<section class="counter" aria-labelledby="counter-h">
+  <div class="window">
+    <div class="board"><span lang="hi">टिकट घर</span><h2 id="counter-h">Ticket counter</h2><span lang="kn">ಟಿಕೆಟ್ ಕೌಂಟರ್</span></div>
+    <div class="slot"><button type="button" class="fan karnataka" data-open="savandurga-boulders"><small>Savandurga, 7:46&nbsp;am</small><b>The giants’ marbles</b></button><button type="button" class="fan odisha" data-open="puri-sand"><small>Puri, 12:52&nbsp;pm</small><b>Postcard from an ant</b></button><button type="button" class="fan tamil-nadu" data-open="batlagundu-road-wide"><small>Batlagundu, 2:13&nbsp;pm</small><b>The man in white</b></button></div>
+  </div>
+  <div class="ask">
+    <p class="lead">Every photo has a ticket, and every ticket has a story.</p>
+    <p>Tap a photo, read its story and punch the ticket. When you have punched them all at one station, its signal turns green. The times and places are real. The stories are imagined.</p>
+    <button type="button" class="go" id="any">Give me any ticket</button>
+    <p class="tally" aria-live="polite"><b id="tally">0</b> of {{PHOTOS}} tickets punched</p>
+  </div>
+</section>
 <nav class="stations" id="stations" aria-labelledby="where">
   <h2 id="where">Where would you like to get off?</h2>
   <div class="lines" id="lines">{{INDEX}}</div>
@@ -47,11 +60,24 @@
   <button type="button" class="now" id="now" aria-haspopup="dialog"><b></b><span></span></button>
   <button type="button" data-step="1" aria-label="Next station"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg></button>
 </div>
-<dialog id="route" aria-label="All stations"><button type="button" data-close aria-label="Close the station list"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19"/></svg></button></dialog>
-<dialog id="box" aria-label="Photo">
-  <figure><img alt=""><figcaption></figcaption></figure>
-  <button type="button" data-go="-1" aria-label="Previous photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4 7 12l8 8"/></svg></button>
-  <button type="button" data-go="1" aria-label="Next photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 4 8 8-8 8"/></svg></button>
+<dialog id="route" aria-label="All stations"><button type="button" data-close aria-label="Close the station list"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19"/></svg></button><button type="button" id="again" hidden>Start again with fresh tickets</button></dialog>
+<dialog id="box" aria-labelledby="t-title">
+  <figure><img alt=""></figure>
+  <div class="tray">
+    <p class="news" id="news" role="status"></p>
+    <article class="ticket" id="ticket">
+      <header><span><b id="t-station"></b> <span id="t-local"></span></span><span id="t-no"></span></header>
+      <div class="top"><h2 id="t-title"></h2><i class="hole" aria-hidden="true"></i></div>
+      <p id="t-trip"></p>
+      <p id="t-tale"></p>
+    </article>
+    <div class="acts">
+      <button type="button" data-go="-1" aria-label="Previous photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4 7 12l8 8"/></svg></button>
+      <button type="button" id="say" aria-pressed="false" aria-label="Play as a station announcement"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l6 4V5L8 9zM17.500 8.500a5 5 0 0 1 0 7M20 6a8.500 8.500 0 0 1 0 12"/></svg></button>
+      <button type="button" class="go" id="punch">Punch ticket</button>
+      <button type="button" data-go="1" aria-label="Next photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 4 8 8-8 8"/></svg></button>
+    </div>
+  </div>
   <button type="button" data-close aria-label="Close photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19"/></svg></button>
 </dialog>
 <script src="app.js?v={{V}}" defer></script>
