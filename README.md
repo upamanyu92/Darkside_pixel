@@ -1,8 +1,10 @@
 # Darkside Pixel
 
-A photography site by Upamanyu. Every photo has a clock time, so the page runs as one day: scroll from 5:08 am to midnight and the sky behind the photos changes with the light.
+Upamanyu's photographs from across India, laid out as one long railway line. Every place is a station board in Hindi, English and the local script.
 
-Plain HTML, CSS and JavaScript. No framework, no tracking, no external requests. It works on GitHub Pages as it is.
+Live: https://upamanyu92.github.io/Darkside_pixel/
+
+Plain HTML, CSS and JavaScript. No framework, no tracking, no external requests.
 
 ## Preview
 
@@ -10,15 +12,12 @@ Plain HTML, CSS and JavaScript. No framework, no tracking, no external requests.
 python3 -m http.server 8000
 ```
 
-## Add or change a photo
+## Add a photo or a station
 
-`index.html` is generated, so edit `tools/content.json` instead.
+`index.html` is generated, so edit `tools/stations.py` instead.
 
-1. Put a JPG in `photos/`, for example `photos/hampi-river.jpg`. Git ignores that folder. Portrait 4:5 fits best; end the name in `-wide` for a panorama.
-2. Add an entry in time order:
-   ```json
-   {"t": "17:40", "place": "Hampi, Karnataka", "text": "What happened.", "img": [["hampi-river", "Describe the photo for people who cannot see it"]]}
-   ```
+1. Put a JPG in `photos/`, for example `photos/hampi-river.jpg`. Git ignores that folder. Portraits of 27:32 (1080 × 1275) line up best; end the name in `-wide` for a panorama of about 1.7:1.
+2. Add it to a station in `tools/stations.py`: file name, time, and a description for people who cannot see it. A new station also needs its name in the local script.
 3. Build (Python 3.9+ and Pillow):
    ```sh
    python3 tools/build.py
@@ -26,8 +25,6 @@ python3 -m http.server 8000
 
 The build makes web-sized copies in `img/` and strips the camera data, including any GPS location.
 
-Row kinds in `content.json`: `solo` (with `side`), `duo`, `set` (several frames), `wide` (panorama) and `compare` (before and after).
-
 ## Licences
 
-Photographs © Upamanyu, all rights reserved. Anybody and Literata are under the SIL Open Font License, included in `fonts/`.
+Photographs © Upamanyu, all rights reserved. Mukta, Noto Sans and Doto are under the SIL Open Font License, included in `fonts/`.

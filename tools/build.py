@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Builds index.html from tools/content.json.
+"""Builds index.html from tools/stations.py. Needs Python 3.9+ and Pillow.
 
-New photo: put a JPG in photos/ (git ignores that folder), add an entry to
-content.json that uses its file name without ".jpg", then run:
+New photo: put a JPG in photos/ (git ignores that folder), add it to a station
+in tools/stations.py by its file name without ".jpg", then run:
     python3 tools/build.py
-Names ending in "-wide" are treated as panoramas. Needs Pillow.
 """
-import html, json, math, pathlib
+import hashlib, html, pathlib
 from PIL import Image, ImageOps
+from stations import STATES
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 IMG = ROOT / "img"
@@ -23,77 +23,65 @@ def convert():
         im = ImageOps.exif_transpose(Image.open(src)).convert("RGB")
         for w in widths(src.stem):
             r = im.resize((w, round(im.height * w / im.width)), Image.LANCZOS)
-            r.save(IMG / f"{src.stem}-{w}.webp", quality=80, method=6)  # drops EXIF, so no GPS
+            r.save(IMG / f"{src.stem}-{w}.webp", quality=78, method=6)  # drops EXIF, so no GPS
 
 
-def picture(name, alt, sizes, lazy=True):
+def photo(p, station, full, share):
+    name, time, alt = p[:3]
+    note = p[3] if len(p) > 3 else ""
     s, l = widths(name)
     w, h = Image.open(IMG / f"{name}-{l}.webp").size
-    return (f'<img src="img/{name}-{l}.webp" srcset="img/{name}-{s}.webp {s}w, img/{name}-{l}.webp {l}w" '
-            f'sizes="{sizes}" width="{w}" height="{h}" alt="{e(alt)}"{" loading=lazy" if lazy else ""} decoding="async">')
+    cap = ", ".join(x for x in (time, note) if x)
+    where = f"{station}, {cap}" if cap else station
+    return (f'<figure class="{"full" if full else "half"}" style="--r:{w / h:.3f}">'
+            f'<a href="img/{name}-{l}.webp" data-cap="{e(where)}"><img src="img/{name}-{s}.webp" '
+            f'srcset="img/{name}-{s}.webp {s}w, img/{name}-{l}.webp {l}w" '
+            f'sizes="(max-width:760px) {"84vw" if full else "41vw"}, {share}vw" '
+            f'width="{w}" height="{h}" alt="{e(alt)}" loading="lazy" decoding="async"></a>'
+            f'{f"<figcaption>{e(cap)}</figcaption>" if cap else ""}</figure>')
 
 
-def clock(t):
-    h, m = map(int, t.split(":"))
-    return f"{(h - 1) % 12 + 1}:{m:02d}", "am" if h < 12 else "pm"
+def row(photos, station, side):
+    # On a phone photos stand in pairs. Panoramas, and the odd one out, get the full width.
+    odd = sum(not p[0].endswith("-wide") for p in photos) % 2
+    total = sum(1.7 if p[0].endswith("-wide") else .85 for p in photos)
+    out = []
+    for p in photos:
+        wide = p[0].endswith("-wide")
+        full = wide or odd
+        if not wide:
+            odd = 0
+        out.append(photo(p, station, full, round((50 if side else 88) * (1.7 if wide else .85) / max(total, 1.7))))
+    return f'<div class="row">{"".join(out)}</div>'
 
 
-def letter(t):
-    """Low sun, long shadows, wide letters. High sun, narrow ones. Thin at night."""
-    h, m = map(int, t.split(":"))
-    x = h + m / 60
-    if not 6.1 <= x <= 18.75:
-        return 125, 250
-    up = math.sin(math.pi * (x - 6.1) / 12.65)
-    return round(150 - 88 * up), round(620 + 180 * up)
-
-
-def caption(en):
-    c, ap = clock(en["t"])
-    wd, wt = letter(en["t"])
-    place = f'<p class="place">{e(en["place"])}</p>' if en.get("place") else ""
-    return (f'<div class="cap"><h3 style="font-stretch:{wd}%;font-weight:{wt}"><time datetime="{en["t"]}">{c}<span> {ap}</span></time></h3>'
-            f'{place}<p class="txt">{e(en["text"])}</p></div>')
-
-
-SIZES = {"solo": "(max-width:760px) 92vw, 45vw", "duo": "(max-width:760px) 92vw, 40vw",
-         "wide": "(max-width:760px) 135vh, 100vw", "compare": "(max-width:760px) 92vw, 45vw"}
-
-
-def entry(en, kind):
-    n = len(en["img"])
-    sizes = SIZES.get(kind) or f"(max-width:760px) {'70vw' if n > 2 else '46vw'}, {90 // n}vw"
-    if kind == "compare":
-        (a, aa), (b, ba) = en["img"]
-        pics = (f'<div class="compare">{picture(a, aa, sizes)}<div class="over">{picture(b, ba, sizes)}</div>'
-                '<i aria-hidden="true"></i><input type="range" min="0" max="100" value="50" aria-label="Move between the empty sky and the pigeons"></div>')
-    else:
-        pics = "".join(f'<button class="shot" type="button">{picture(i, a, sizes)}</button>' for i, a in en["img"])
-        pics = f'<div class="pics n{n}">{pics}</div>'
-    return f'<article class="entry" id="t{en["t"].replace(":", "")}" data-t="{en["t"]}" data-place="{e(en.get("place", ""))}">{pics}{caption(en)}</article>'
+def stop(st, lang):
+    sid, name, hindi, local, text, rows = st
+    side = len(rows) == 1 and len(rows[0]) <= 2 and not any(p[0].endswith("-wide") for p in rows[0])
+    hi = f'<span lang="hi">{hindi}</span>' if hindi else ""
+    return (f'<section class="stop{" side" if side else ""}" id="{sid}" data-name="{e(name)}" aria-labelledby="{sid}-h">'
+            f'<div class="head"><div class="board">{hi}<h3 id="{sid}-h" style="--n:{len(name)}">{e(name)}</h3><span lang="{lang}">{local}</span></div>'
+            f'<p>{e(text)}</p></div><div class="rows">' + "".join(row(r, name, side) for r in rows) + "</div></section>")
 
 
 def main():
     if (ROOT / "photos").exists():
         convert()
-    data = json.loads((ROOT / "tools/content.json").read_text("utf-8"))
-    out, places = [], {}
-    for ch in data["chapters"]:
-        rows = []
-        for r in ch["rows"]:
-            cls = f'row {r["kind"]}' + (f' {r["side"]}' if r.get("side") else "")
-            rows.append(f'<div class="{cls}">' + "".join(entry(x, r["kind"]) for x in r["entries"]) + "</div>")
-            for x in r["entries"]:
-                if x.get("place"):
-                    places.setdefault(x["place"], []).append(x["t"])
-        out.append(f'<section class="ch {ch["ink"]}{" rise" if ch.get("rise") else ""}" id="{ch["id"]}" data-from="{ch["from"]}" data-to="{ch["to"]}" '
-                   f'style="--from:{ch["from"]};--to:{ch["to"]}"><h2>{e(ch["title"])}</h2>' + "\n".join(rows) + "</section>")
-    idx = "".join(f'<li><span>{e(p)}</span> ' + " ".join(f'<a href="#t{t.replace(":", "")}">{" ".join(clock(t))}</a>' for t in ts) + "</li>"
-                  for p, ts in sorted(places.items()))
+    route = "\n".join(
+        f'<div class="state" id="{sid}"><h2>{e(name)} <span lang="{lang}">{local}</span></h2></div>\n'
+        + "\n".join(stop(s, lang) for s in stops)
+        for sid, name, local, lang, stops in STATES)
+    index = "".join(
+        f'<div class="line"><h3>{e(name)}</h3><ul>'
+        + "".join(f'<li><a href="#{s[0]}">{e(s[1]).replace("nanthap", "nantha&shy;p")}</a></li>' for s in stops) + "</ul></div>"
+        for sid, name, local, lang, stops in STATES)
+    v = hashlib.sha1((ROOT / "style.css").read_bytes() + (ROOT / "app.js").read_bytes()).hexdigest()[:8]
+    n = sum(len(s[4]) for s in STATES)
     page = (ROOT / "tools/template.html").read_text("utf-8")
-    page = page.replace("{{CHAPTERS}}", "\n".join(out)).replace("{{PLACES}}", idx)
+    for k, x in {"ROUTE": route, "INDEX": index, "V": v, "STATIONS": str(n), "STATES": str(len(STATES))}.items():
+        page = page.replace("{{" + k + "}}", x)
     (ROOT / "index.html").write_text(page, "utf-8")
-    print("index.html written,", page.count('class="entry"'), "entries")
+    print("index.html:", len(STATES), "states,", n, "stations,", page.count("<figure class"), "photos")
 
 
 main()
