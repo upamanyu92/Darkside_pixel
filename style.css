@@ -54,6 +54,16 @@ button{font:inherit;color:inherit;cursor:pointer}
 .tally b{font-weight:700;font-size:26px}
 @media (max-width:760px){.counter{grid-template-columns:1fr}.window{order:2}}
 
+/* stories on or off */
+.switch{display:inline-flex;align-items:center;gap:12px;min-height:48px;padding:4px 0;border:0;background:none;color:inherit;font-weight:700;font-size:19px}
+.switch i{position:relative;flex:none;width:58px;height:32px;border:3px solid currentColor;border-radius:16px;background:#fff}
+.switch i::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#4b5563;transition:transform .15s ease}
+.switch[aria-checked=true] i{background:var(--blue)}
+.switch[aria-checked=true] i::after{transform:translateX(26px);background:var(--yellow)}
+.ask .switch{display:flex;margin-top:14px}
+#route .switch{align-self:flex-start;margin-top:4px}
+.photos .stub,.photos .ticket,.photos .news,.photos #say,.photos #punch,.photos .line small{display:none}
+
 /* list of stations */
 .stations{padding:clamp(44px,5.5vw,84px) var(--gut)}
 .stations h2{font-size:clamp(34px,4.6vw,68px);line-height:1.02;letter-spacing:-.025em;margin-bottom:clamp(24px,3vw,44px)}
@@ -170,10 +180,15 @@ dialog [data-close]{position:absolute;top:10px;right:10px;width:52px;height:52px
 .acts button:hover{background:#262626}.acts .go:hover{background:#ffe066}
 #say[aria-pressed=true]{background:var(--amber);color:#000;border-color:var(--amber)}
 #box :focus-visible{outline-color:#fff;outline-offset:3px}
+#peek{position:absolute;top:10px;left:10px;z-index:2;min-height:52px;padding:4px 18px;border:0;background:#000;color:var(--yellow);font-weight:700;font-size:18px}
+.photos .acts{justify-content:space-between}
 @media (min-width:900px),(orientation:landscape) and (max-height:560px){
   #box[open]{grid-template:minmax(0,1fr)/minmax(0,1fr) min(460px,46vw)}
   .tray{max-height:none;justify-content:center;padding:70px 26px 26px 0}
   #box figure{padding:26px}
+  .photos #box[open]{grid-template:minmax(0,1fr) auto/minmax(0,1fr)}
+  .photos #box figure{padding:10px 160px 0}
+  .photos .tray{padding:0 14px 12px}
 }
 @media (prefers-reduced-motion:no-preference){
   .ticket.issue{animation:issue .42s steps(9)}
@@ -183,5 +198,5 @@ dialog [data-close]{position:absolute;top:10px;right:10px;width:52px;height:52px
 @keyframes issue{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0)}}
 @keyframes clip{40%{transform:translateY(5px) rotate(-.6deg)}}
 @keyframes hole{0%{transform:scale(2.2);opacity:0}60%{transform:scale(.8);opacity:1}}
-@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.fan{transition:none}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.fan,.switch i::after{transition:none}}
 @media print{.led{display:none}}

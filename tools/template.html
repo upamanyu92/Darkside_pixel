@@ -16,7 +16,7 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/mukta-latin-700.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css?v={{V}}">
-<script>document.documentElement.className = "js"</script>
+<script>document.documentElement.className = "js"; try { if (localStorage.getItem("darkside-pixel-stories") === "off") document.documentElement.classList.add("photos") } catch {}</script>
 </head>
 <body>
 <a class="skip" href="#cuttack">Skip to the photographs</a>
@@ -35,6 +35,7 @@
     <p>Tap a photo, read its story and punch the ticket. When you have punched them all at one station, its signal turns green. The times and places are real. The stories are imagined.</p>
     <button type="button" class="go" id="any">Give me any ticket</button>
     <p class="tally" aria-live="polite"><b id="tally">0</b> of {{PHOTOS}} tickets punched</p>
+    <button type="button" class="switch" role="switch" aria-checked="true" data-stories><i aria-hidden="true"></i>Show stories</button>
   </div>
 </section>
 <nav class="stations" id="stations" aria-labelledby="where">
@@ -60,7 +61,7 @@
   <button type="button" class="now" id="now" aria-haspopup="dialog"><b></b><span></span></button>
   <button type="button" data-step="1" aria-label="Next station"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg></button>
 </div>
-<dialog id="route" aria-label="All stations"><button type="button" data-close aria-label="Close the station list"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19"/></svg></button><button type="button" id="again" hidden>Start again with fresh tickets</button></dialog>
+<dialog id="route" aria-label="All stations"><button type="button" data-close aria-label="Close the station list"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19"/></svg></button><button type="button" class="switch" role="switch" aria-checked="true" data-stories><i aria-hidden="true"></i>Show stories</button><button type="button" id="again" hidden>Start again with fresh tickets</button></dialog>
 <dialog id="box" aria-labelledby="t-title">
   <figure><img alt=""></figure>
   <div class="tray">
@@ -78,6 +79,7 @@
       <button type="button" data-go="1" aria-label="Next photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 4 8 8-8 8"/></svg></button>
     </div>
   </div>
+  <button type="button" id="peek" data-stories>Hide story</button>
   <button type="button" data-close aria-label="Close photo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M19 5 5 19"/></svg></button>
 </dialog>
 <script src="app.js?v={{V}}" defer></script>

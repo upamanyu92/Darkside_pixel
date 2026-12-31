@@ -4,7 +4,7 @@ Upamanyu's photographs from across India, laid out as one long railway line. Eve
 
 Live: https://upamanyu92.github.io/Darkside_pixel/
 
-Every photo carries a train ticket with a short imagined story. Visitors punch the tickets, a finished station gets a green signal, and a button reads the story out like a station announcement. Punched tickets are remembered only in the visitor's own browser.
+Every photo carries a train ticket with a short imagined story. Visitors punch the tickets, a finished station gets a green signal, and a button reads the story out like a station announcement. A switch hides the stories and leaves only the photos. Punched tickets and that choice are remembered only in the visitor's own browser.
 
 Plain HTML, CSS and JavaScript. No framework, no tracking, no external requests.
 

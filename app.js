@@ -86,17 +86,17 @@ function show(i) {
 function open(i) {
   if (!box.open) box.showModal();
   show(i);
-  punch.focus({ preventScroll: true });
+  (stories() ? punch : $('#box [data-go="1"]')).focus({ preventScroll: true });
 }
 shots.forEach((a, i) => a.addEventListener("click", e => {
   if (e.ctrlKey || e.metaKey || e.shiftKey) return;
   e.preventDefault();
   open(i);
 }));
-$$("[data-open]").forEach(b => b.addEventListener("click", () => open(shots.findIndex(a => a.dataset.id === b.dataset.open))));
+$$("[data-open]").forEach(b => b.addEventListener("click", () => ticket(shots.findIndex(a => a.dataset.id === b.dataset.open))));
 $("#any").addEventListener("click", () => {
   const free = shots.map((a, i) => i).filter(i => !used.has(shots[i].dataset.id)), from = free.length ? free : [...shots.keys()];
-  open(from[Math.floor(Math.random() * from.length)]);
+  ticket(from[Math.floor(Math.random() * from.length)]);
 });
 punch.addEventListener("click", () => {
   if (moving) return;
@@ -145,6 +145,23 @@ box.addEventListener("touchend", e => {
   if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) show(cur + (dx < 0 ? 1 : -1));
 });
 
+/* Stories on, or photos only. The choice is kept in this browser. */
+const root = document.documentElement;
+function stories() { return !root.classList.contains("photos"); }
+function setStories(on) {
+  hush();
+  root.classList.toggle("photos", !on);
+  try { on ? localStorage.removeItem("darkside-pixel-stories") : localStorage.setItem("darkside-pixel-stories", "off"); } catch {}
+  $$(".switch").forEach(b => b.setAttribute("aria-checked", on));
+  $("#peek").textContent = on ? "Hide story" : "Show story";
+}
+/* The counter hands out tickets, so asking for one brings the stories back. */
+function ticket(i) { setStories(true); open(i); }
+$$("[data-stories]").forEach(b => b.addEventListener("click", () => {
+  setStories(!stories());
+  if (route.open) stops[at].scrollIntoView({ behavior: "instant" });
+}));
+
 /* Station announcement: three notes, then the phone's own voice reads the story */
 const voice = window.speechSynthesis;
 let sound, soon = 0;
@@ -179,3 +196,4 @@ say.addEventListener("click", () => {
   soon = setTimeout(() => voice.speak(u), 1300);
 });
 count();
+setStories(stories());
